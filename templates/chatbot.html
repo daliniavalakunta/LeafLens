@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+    <title>LeafLens AI Chatbot</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+
+        body{
+            margin:0;
+            padding:0;
+            background:#e8f5e9;
+            font-family:Arial;
+        }
+
+        .container{
+            width:90%;
+            margin:auto;
+            padding:30px 0;
+        }
+
+        .top-card{
+
+            background:white;
+
+            border-radius:20px;
+
+            padding:25px;
+
+            display:flex;
+            align-items:center;
+            gap:20px;
+
+            box-shadow:0 5px 20px rgba(0,0,0,0.1);
+
+            margin-bottom:30px;
+        }
+
+        .top-card .icon{
+
+            width:70px;
+            height:70px;
+
+            background:#ede7f6;
+
+            border-radius:15px;
+
+            display:flex;
+            justify-content:center;
+            align-items:center;
+
+            font-size:35px;
+        }
+
+        .top-card h1{
+            margin:0;
+            color:#1b1b1b;
+        }
+
+        .top-card p{
+            color:gray;
+            margin-top:5px;
+        }
+
+        .chat-card{
+
+            background:white;
+
+            border-radius:20px;
+
+            padding:30px;
+
+            box-shadow:0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .chat-window{
+
+            background:#f5f5f5;
+
+            border-radius:18px;
+
+            padding:25px;
+
+            min-height:350px;
+
+            margin-bottom:25px;
+
+            overflow-y:auto;
+        }
+
+        .bot-message,
+        .user-message{
+
+            padding:18px;
+
+            border-radius:15px;
+
+            margin-bottom:20px;
+
+            max-width:80%;
+
+            line-height:1.7;
+        }
+
+        .bot-message{
+
+            background:#e8f5e9;
+
+            color:#1b5e20;
+        }
+
+        .user-message{
+
+            background:#e3f2fd;
+
+            margin-left:auto;
+
+            color:#0d47a1;
+        }
+
+        .label{
+            font-weight:bold;
+            margin-bottom:8px;
+        }
+
+        form{
+            display:flex;
+            gap:15px;
+        }
+
+        input{
+
+            flex:1;
+
+            padding:18px;
+
+            border:none;
+
+            border-radius:15px;
+
+            background:#f1f3f4;
+
+            font-size:16px;
+
+            outline:none;
+        }
+
+        .send-btn{
+
+            padding:18px 30px;
+
+            border:none;
+
+            border-radius:15px;
+
+            background:#7b1fa2;
+
+            color:white;
+
+            font-size:17px;
+
+            cursor:pointer;
+
+            transition:0.3s;
+        }
+
+        .send-btn:hover{
+            background:#6a1b9a;
+        }
+
+        .suggestions{
+
+            margin-top:25px;
+
+            display:flex;
+
+            flex-wrap:wrap;
+
+            gap:15px;
+        }
+
+        .chip{
+
+            background:white;
+
+            padding:12px 18px;
+
+            border-radius:30px;
+
+            box-shadow:0 2px 10px rgba(0,0,0,0.1);
+
+            font-size:14px;
+
+            color:#555;
+        }
+
+        @media(max-width:768px){
+
+            form{
+                flex-direction:column;
+            }
+
+            .send-btn{
+                width:100%;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- TOP -->
+
+    <div class="top-card">
+
+        <div class="icon">
+            🤖
+        </div>
+
+        <div>
+
+            <h1>LeafLens AI Assistant</h1>
+
+            <p>
+                Smart agriculture chatbot powered by AI technology
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- CHAT -->
+
+    <div class="chat-card">
+
+        <div class="chat-window">
+
+            {% if question %}
+
+            <div class="user-message">
+
+                <div class="label">
+                    👨 You
+                </div>
+
+                {{ question }}
+
+            </div>
+
+            {% endif %}
+
+            {% if answer %}
+
+            <div class="bot-message">
+
+                <div class="label">
+                    🤖 LeafLens AI
+                </div>
+
+                {{ answer }}
+
+            </div>
+
+            {% else %}
+
+            <div class="bot-message">
+
+                <div class="label">
+                    🤖 LeafLens AI
+                </div>
+
+                Hello 👋<br><br>
+
+                Ask me anything about:
+                <br><br>
+
+                🌾 Farming<br>
+                🌱 Crops<br>
+                🌦 Weather<br>
+                🐛 Plant Diseases<br>
+                💰 Market Prices<br>
+                🚜 Smart Agriculture
+
+            </div>
+
+            {% endif %}
+
+        </div>
+
+        <!-- FORM -->
+
+        <form action="/ask"
+        method="POST">
+
+            <input type="text"
+            name="question"
+            placeholder="Ask your agriculture question..."
+            required>
+
+            <button type="submit"
+            class="send-btn">
+
+                🚀 Ask AI
+
+            </button>
+
+        </form>
+
+        <!-- QUICK SUGGESTIONS -->
+
+        <div class="suggestions">
+
+            <div class="chip">
+                🌾 Best crops for summer?
+            </div>
+
+            <div class="chip">
+                💧 How much water for rice?
+            </div>
+
+            <div class="chip">
+                🐛 Tomato leaf disease solution
+            </div>
+
+            <div class="chip">
+                ☁️ Weather for farming
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport"
+    content="width=device-width, initial-scale=1.0">
+
+    <title>Disease Detection</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+
+        body{
+            background:#e8f5e9;
+            font-family:Arial;
+        }
+
+        .container{
+            width:90%;
+            margin:auto;
+            padding:30px 0;
+        }
+
+        .top-card{
+
+            background:white;
+
+            border-radius:20px;
+
+            padding:25px;
+
+            display:flex;
+            align-items:center;
+            gap:20px;
+
+            box-shadow:0 5px 20px rgba(0,0,0,0.1);
+
+            margin-bottom:30px;
+        }
+
+        .top-card .icon{
+
+            width:70px;
+            height:70px;
+
+            background:#ede7f6;
+
+            border-radius:15px;
+
+            display:flex;
+            justify-content:center;
+            align-items:center;
+
+            font-size:35px;
+        }
+
+        .top-card h1{
+            color:#1b1b1b;
+        }
+
+        .top-card p{
+            color:gray;
+            margin-top:5px;
+        }
+
+        .grid{
+
+            display:grid;
+
+            grid-template-columns:1fr 1fr;
+
+            gap:30px;
+        }
+
+        .card{
+
+            background:white;
+
+            border-radius:20px;
+
+            padding:25px;
+
+            box-shadow:0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .upload-box{
+
+            border:2px dashed #cfd8dc;
+
+            border-radius:15px;
+
+            padding:50px 20px;
+
+            text-align:center;
+
+            margin-top:20px;
+        }
+
+        .upload-box h2{
+            margin-top:20px;
+            color:#1b1b1b;
+        }
+
+        .upload-box p{
+            margin-top:10px;
+            color:gray;
+        }
+
+        .buttons{
+
+            margin-top:30px;
+
+            display:flex;
+            justify-content:center;
+            gap:15px;
+
+            flex-wrap:wrap;
+        }
+
+        .btn{
+
+            padding:14px 25px;
+
+            border:none;
+
+            border-radius:10px;
+
+            color:white;
+
+            font-size:16px;
+
+            cursor:pointer;
+
+            transition:0.3s;
+        }
+
+        .camera{
+            background:#2ecc71;
+        }
+
+        .upload{
+            background:#4285f4;
+        }
+
+        .btn:hover{
+            transform:scale(1.05);
+        }
+
+        .tips{
+
+            margin-top:25px;
+
+            background:#f1f8ff;
+
+            padding:20px;
+
+            border-radius:15px;
+        }
+
+        .tips h3{
+            margin-bottom:10px;
+        }
+
+        .tips ul{
+            padding-left:20px;
+        }
+
+        .tips li{
+            margin:8px 0;
+            color:#3949ab;
+        }
+
+        .analysis{
+
+            text-align:center;
+            padding-top:60px;
+        }
+
+        .analysis h2{
+            margin-top:20px;
+            color:#555;
+        }
+
+        .analysis p{
+            margin-top:10px;
+            color:gray;
+            line-height:1.6;
+        }
+
+        .result{
+
+            margin-top:30px;
+
+            background:#e8f5e9;
+
+            padding:20px;
+
+            border-radius:15px;
+
+            color:#1b5e20;
+
+            font-size:22px;
+
+            font-weight:bold;
+        }
+
+        .preview{
+
+            width:100%;
+
+            border-radius:15px;
+
+            margin-top:20px;
+        }
+
+        @media(max-width:900px){
+
+            .grid{
+                grid-template-columns:1fr;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- TOP HEADER -->
+
+        <div class="top-card">
+
+            <div class="icon">
+                📷
+            </div>
+
+            <div>
+
+                <h1>Disease Detection</h1>
+
+                <p>
+                    AI-powered plant disease identification and treatment recommendations
+                </p>
+
+            </div>
+
+        </div>
+
+        <!-- GRID -->
+
+        <div class="grid">
+
+            <!-- LEFT CARD -->
+
+            <div class="card">
+
+                <h2>Upload Plant Image</h2>
+
+                <form action="/predict_disease"
+                method="POST"
+                enctype="multipart/form-data">
+
+                    <div class="upload-box">
+
+                        <div style="font-size:80px;">
+                            📷
+                        </div>
+
+                        <h2>
+                            Take Photo or Upload Image
+                        </h2>
+
+                        <p>
+                            Capture a clear image of affected plant leaves
+                            for accurate diagnosis
+                        </p>
+
+                        <div class="buttons">
+
+                            <button type="button"
+                            class="btn camera">
+
+                                📸 Take Photo
+
+                            </button>
+
+                            <label class="btn upload">
+
+                                ⬆ Upload Image
+
+                                <input type="file"
+                                name="image"
+                                required
+                                hidden>
+
+                            </label>
+
+                        </div>
+
+                    </div>
+
+                    <div style="text-align:center;margin-top:20px;">
+
+                        <button type="submit"
+                        class="btn upload">
+
+                            Detect Disease
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <!-- TIPS -->
+
+                <div class="tips">
+
+                    <h3>📷 Photography Tips:</h3>
+
+                    <ul>
+
+                        <li>Ensure good lighting conditions</li>
+
+                        <li>Focus on affected leaves clearly</li>
+
+                        <li>Include multiple leaves if possible</li>
+
+                        <li>Avoid blurry or dark images</li>
+
+                    </ul>
+
+                </div>
+
+            </div>
+
+            <!-- RIGHT CARD -->
+
+            <div class="card">
+
+                <div class="analysis">
+
+                    <div style="font-size:80px;">
+                        📄
+                    </div>
+
+                    <h2>Ready for Analysis</h2>
+
+                    <p>
+                        Upload or capture an image of plant leaves
+                        to detect diseases and get treatment recommendations
+                    </p>
+
+                    {% if prediction %}
+
+                    <div class="result">
+
+                        🌿 {{ prediction }}
+
+                    </div>
+
+                    {% endif %}
+
+                    {% if image_path %}
+
+                    <img src="{{ image_path }}"
+                    class="preview">
+
+                    {% endif %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>

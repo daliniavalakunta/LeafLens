@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>LeafLens AI</title>
+
+    <link rel="stylesheet"
+    href="{{ url_for('static', filename='css/style.css') }}">
+
+</head>
+
+<body>
+
+    <!-- NAVBAR -->
+
+    <nav>
+
+        <h1>🌿 LeafLens AI</h1>
+
+        <ul>
+
+            <li><a href="/">Home</a></li>
+            <li><a href="/yield">Yield</a></li>
+            <li><a href="/disease">Disease</a></li>
+            <li><a href="/weather">Weather</a></li>
+            <li><a href="/market">Market</a></li>
+            <li><a href="/chatbot">Chatbot</a></li>
+
+        </ul>
+
+        <div id="location">
+            📍 Detecting...
+        </div>
+
+    </nav>
+
+    <!-- HERO -->
+
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <h2>Smart AI Farming Assistant</h2>
+
+            <p>
+                AI-powered agriculture platform for
+                disease detection, crop prediction,
+                weather monitoring and smart farming.
+            </p>
+
+            <a href="/disease">
+                Start AI Analysis
+            </a>
+
+        </div>
+
+    </section>
+
+    <!-- FEATURES -->
+
+    <section class="features">
+
+        <h2>AI Features</h2>
+
+        <div class="card-container">
+
+            <div class="card">
+
+                <img src="https://cdn-icons-png.flaticon.com/512/2909/2909763.png">
+
+                <h3>Disease Detection</h3>
+
+                <p>
+                    Upload plant images and detect diseases instantly.
+                </p>
+
+                <a href="/disease">Open</a>
+
+            </div>
+
+            <div class="card">
+
+                <img src="https://cdn-icons-png.flaticon.com/512/628/628324.png">
+
+                <h3>Yield Prediction</h3>
+
+                <p>
+                    Predict crop yield using AI models.
+                </p>
+
+                <a href="/yield">Open</a>
+
+            </div>
+
+            <div class="card">
+
+                <img src="https://cdn-icons-png.flaticon.com/512/1779/1779940.png">
+
+                <h3>Weather Forecast</h3>
+
+                <p>
+                    Real-time weather updates using GPS.
+                </p>
+
+                <a href="/weather">Open</a>
+
+            </div>
+
+            <div class="card">
+
+                <img src="https://cdn-icons-png.flaticon.com/512/1048/1048953.png">
+
+                <h3>Market Prices</h3>
+
+                <p>
+                    Live market price updates for crops.
+                </p>
+
+                <a href="/market">Open</a>
+
+            </div>
+
+            <div class="card">
+
+                <img src="https://cdn-icons-png.flaticon.com/512/4712/4712109.png">
+
+                <h3>AI Chatbot</h3>
+
+                <p>
+                    Ask agriculture questions instantly.
+                </p>
+
+                <a href="/chatbot">Open</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- FOOTER -->
+
+    <footer>
+
+        <p>
+            © 2026 LeafLens AI | Smart Farming Platform
+        </p>
+
+    </footer>
+
+    <!-- GPS SCRIPT -->
+
+    <script>
+
+        navigator.geolocation.getCurrentPosition(
+
+            function(position){
+
+                let latitude = position.coords.latitude;
+                let longitude = position.coords.longitude;
+
+                fetch(`/get_location?lat=${latitude}&lon=${longitude}`)
+
+                .then(response => response.json())
+
+                .then(data => {
+
+                    if(data.city){
+
+                        document.getElementById("location").innerHTML =
+                        "📍 " + data.city;
+
+                    }
+
+                });
+
+            },
+
+            function(error){
+
+                document.getElementById("location").innerHTML =
+                "📍 Location Denied";
+
+            }
+
+        );
+
+    </script>
+
+</body>
+
+</html>
