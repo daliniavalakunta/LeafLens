@@ -1,138 +1,154 @@
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, jsonify
+import os
 import pickle
 import numpy as np
 import requests
-import os
 
 from tensorflow.keras.models import load_model
 from tensorflow.keras.preprocessing import image
 
 app = Flask(__name__)
 
-# =========================================
-# LOAD MODELS
-# =========================================
+# ===========================================
+# CONFIG
+# ===========================================
 
-# Yield Prediction Model
+UPLOAD_FOLDER = "static/uploads"
+
+if not os.path.exists(UPLOAD_FOLDER):
+    os.makedirs(UPLOAD_FOLDER)
+
+# Weather API
+API_KEY = "6ee1e1e3476ed583b11823bd015306de"
+
+# ===========================================
+# LOAD ML MODELS
+# ===========================================
+
+yield_model = None
+disease_model = None
 
 try:
     yield_model = pickle.load(open("yield_model.pkl", "rb"))
     print("✅ Yield model loaded")
-
-except:
-    yield_model = None
-    print("⚠ Yield model not found")
-
-# Disease Detection Model
+except Exception as e:
+    print("⚠ Yield model not found:", e)
 
 try:
     disease_model = load_model("disease_model.h5")
     print("✅ Disease model loaded")
+except Exception as e:
+    print("⚠ Disease model not found:", e)
 
-except:
-    disease_model = None
-    print("⚠ Disease model not found")
-
-# =========================================
-# WEATHER API KEY
-# =========================================
-
-API_KEY = "6ee1e1e3476ed583b11823bd015306de"
-
-# =========================================
-# HOME PAGE
-# =========================================
+# ===========================================
+# HOME
+# ===========================================
 
 @app.route("/")
 def home():
-
     return render_template("index.html")
 
-# =========================================
+# ===========================================
+# GPS LOCATION
+# ===========================================
+
+@app.route("/get_location", methods=["POST"])
+def get_location():
+
+    data = request.get_json()
+
+    latitude = data.get("latitude")
+    longitude = data.get("longitude")
+
+    print("Latitude:", latitude)
+    print("Longitude:", longitude)
+
+    return jsonify({
+        "status": "success",
+        "latitude": latitude,
+        "longitude": longitude
+    })
+
+# ===========================================
 # YIELD PAGE
-# =========================================
+# ===========================================
 
 @app.route("/yield")
 def yield_page():
-
     return render_template("yield.html")
 
-# =========================================
+# ===========================================
 # YIELD PREDICTION
-# =========================================
+# ===========================================
 
 @app.route("/predict_yield", methods=["POST"])
 def predict_yield():
 
     try:
 
-        crop = request.form["crop"]
-        soil = request.form["soil"]
+        crop = request.form.get("crop")
+        soil = request.form.get("soil")
 
-        ph = float(request.form["ph"])
-        rainfall = float(request.form["rainfall"])
-        fertilizer = float(request.form["fertilizer"])
-        area = float(request.form["area"])
+        ph = float(request.form.get("ph"))
+        rainfall = float(request.form.get("rainfall"))
+        fertilizer = float(request.form.get("fertilizer"))
+        area = float(request.form.get("area"))
 
-        # Smart Prediction Formula
+        # If ML model available
+        if yield_model:
 
-        prediction = round(
+            features = np.array([[rainfall, fertilizer, area, ph]])
 
-            ((rainfall * 0.4) +
-             (fertilizer * 0.3) +
-             (area * 12) +
-             (ph * 8)) / 10,
+            prediction = yield_model.predict(features)[0]
 
-            2
+        else:
 
-        )
+            prediction = round(
+                ((rainfall * 0.4) +
+                 (fertilizer * 0.3) +
+                 (area * 12) +
+                 (ph * 8)) / 10,
+                2
+            )
 
-        # Weather values
-
-        temperature = 32
-        humidity = 68
-
-        result = f"{prediction} Tons"
+        temperature = 31
+        humidity = 67
 
         return render_template(
-
             "yield.html",
-
-            prediction=result,
+            prediction=str(round(float(prediction), 2)) + " Tons",
             temperature=temperature,
-            humidity=humidity
-
+            humidity=humidity,
+            crop=crop,
+            soil=soil
         )
 
     except Exception as e:
 
         return render_template(
-
             "yield.html",
-
-            prediction=f"Error: {e}"
-
+            prediction="Prediction Error",
+            error=str(e)
         )
 
-# =========================================
+# ===========================================
 # WEATHER PAGE
-# =========================================
+# ===========================================
 
 @app.route("/weather")
-def weather_page():
-
+def weather():
     return render_template("weather.html")
 
-# =========================================
-# GET WEATHER
-# =========================================
+# ===========================================
+# WEATHER API
+# ===========================================
 
 @app.route("/get_weather", methods=["POST"])
 def get_weather():
 
-    try:
+    city = request.form.get("city")
 
-        city = request.form["city"]
+    try:
 
         url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={API_KEY}&units=metric"
 
@@ -142,53 +158,41 @@ def get_weather():
 
         if data["cod"] == 200:
 
-            temperature = data["main"]["temp"]
-            humidity = data["main"]["humidity"]
-            weather = data["weather"][0]["description"]
-
             return render_template(
 
                 "weather.html",
 
                 city=city,
-                temperature=temperature,
-                humidity=humidity,
-                weather=weather
+                temperature=data["main"]["temp"],
+                humidity=data["main"]["humidity"],
+                weather=data["weather"][0]["description"].title(),
+                wind=data["wind"]["speed"]
 
             )
 
-        else:
-
-            return render_template(
-
-                "weather.html",
-
-                error="City/Village not found"
-
-            )
+        return render_template(
+            "weather.html",
+            error="City not found."
+        )
 
     except Exception as e:
 
         return render_template(
-
             "weather.html",
-
-            error=f"Error: {e}"
-
+            error=str(e)
         )
-
-# =========================================
+# ===========================================
 # DISEASE PAGE
-# =========================================
+# ===========================================
 
 @app.route("/disease")
-def disease_page():
-
+def disease():
     return render_template("disease.html")
 
-# =========================================
+
+# ===========================================
 # DISEASE DETECTION
-# =========================================
+# ===========================================
 
 @app.route("/predict_disease", methods=["POST"])
 def predict_disease():
@@ -196,80 +200,40 @@ def predict_disease():
     try:
 
         if "file" not in request.files:
-
             return render_template(
-
                 "disease.html",
-
-                prediction="No file uploaded"
-
+                prediction="❌ Please upload a plant leaf image."
             )
 
         file = request.files["file"]
 
         if file.filename == "":
-
             return render_template(
-
                 "disease.html",
-
-                prediction="No selected image"
-
+                prediction="❌ Please select an image."
             )
 
-        # CREATE FOLDER
-
-        upload_folder = "static/uploads"
-
-        if not os.path.exists(upload_folder):
-            os.makedirs(upload_folder)
-
-        filepath = os.path.join(
-            upload_folder,
-            file.filename
-        )
-
+        filepath = os.path.join(UPLOAD_FOLDER, file.filename)
         file.save(filepath)
 
-        # MODEL CHECK
-
         if disease_model is None:
-
             return render_template(
-
                 "disease.html",
-
-                prediction="Disease model not loaded"
-
+                prediction="⚠ Disease detection model is not available on this server.",
+                image_path=filepath
             )
 
-        # IMAGE PREPROCESSING
+        img = image.load_img(filepath, target_size=(128, 128))
+        img = image.img_to_array(img)
+        img = img / 255.0
+        img = np.expand_dims(img, axis=0)
 
-        img = image.load_img(
-            filepath,
-            target_size=(128, 128)
-        )
-
-        img_array = image.img_to_array(img)
-
-        img_array = np.expand_dims(
-            img_array,
-            axis=0
-        )
-
-        img_array = img_array / 255.0
-
-        # PREDICTION
-
-        prediction = disease_model.predict(img_array)
-
+        prediction = disease_model.predict(img)
         predicted_class = np.argmax(prediction)
 
         class_names = [
-
             "Pepper Bell Bacterial Spot",
             "Pepper Bell Healthy",
-            "Plant Village",
             "Potato Early Blight",
             "Potato Late Blight",
             "Potato Healthy",
@@ -280,47 +244,50 @@ def predict_disease():
             "Tomato Septoria Leaf Spot",
             "Tomato Spider Mites",
             "Tomato Target Spot",
-            "Tomato Yellow Curl Virus",
+            "Tomato Yellow Leaf Curl Virus",
             "Tomato Mosaic Virus",
-            "Tomato Healthy"
-
+            "Tomato Healthy",
+            "Unknown Plant Disease"
         ]
 
         result = class_names[predicted_class]
 
-        # AI SOLUTIONS
-
         if "Healthy" in result:
 
             solution = """
-✅ Plant is healthy.
+🌱 Plant Health Status: HEALTHY
 
-• Continue proper irrigation
-• Maintain balanced fertilizer
-• Monitor regularly
+Recommendations:
+✔ Continue regular watering
+✔ Apply balanced fertilizer
+✔ Monitor leaves weekly
+✔ Keep weeds under control
+✔ Maintain soil moisture
 """
 
         elif "Blight" in result:
 
             solution = """
-🦠 Disease Detected: Blight
+🦠 Disease: Blight
 
-Solutions:
+Treatment:
 • Remove infected leaves
-• Use copper fungicide
-• Avoid overwatering
+• Spray Copper Fungicide
+• Avoid overhead watering
 • Improve air circulation
+• Rotate crops
 """
 
         elif "Bacterial" in result:
 
             solution = """
-🧪 Bacterial Disease Detected
+🧪 Disease: Bacterial Infection
 
-Solutions:
-• Use disease-free seeds
-• Avoid excess moisture
-• Spray copper bactericide
+Treatment:
+• Spray Copper Oxychloride
+• Remove infected plants
+• Use certified seeds
+• Avoid excessive moisture
 """
 
         elif "Virus" in result:
@@ -328,211 +295,284 @@ Solutions:
             solution = """
 ⚠ Viral Disease Detected
 
-Solutions:
+Treatment:
 • Remove infected plants
-• Control insects
-• Use resistant seeds
+• Control whiteflies/aphids
+• Use resistant varieties
+• Sanitize farming tools
+"""
+
+        elif "Spider" in result:
+
+            solution = """
+🐛 Spider Mite Attack
+
+Treatment:
+• Spray Neem Oil
+• Increase humidity
+• Apply Miticide if required
+"""
+
+        elif "Leaf Mold" in result:
+
+            solution = """
+🍃 Leaf Mold
+
+Treatment:
+• Improve ventilation
+• Reduce humidity
+• Apply recommended fungicide
 """
 
         else:
 
             solution = """
-🌱 Maintain proper plant care.
+🌿 Unable to identify the disease with high confidence.
 
-• Check soil health
-• Use balanced fertilizer
-• Monitor plant regularly
+Suggestions:
+• Upload a clearer image
+• Capture only one leaf
+• Use natural daylight
 """
 
         return render_template(
-
             "disease.html",
-
             prediction=result,
             solution=solution,
             image_path=filepath
-
         )
 
     except Exception as e:
 
         return render_template(
-
             "disease.html",
-
             prediction=f"Error: {e}"
-
         )
 
-# =========================================
+
+# ===========================================
 # MARKET ANALYSIS
-# =========================================
+# ===========================================
 
 @app.route("/market", methods=["GET", "POST"])
-def market_page():
+def market():
 
     if request.method == "POST":
 
-        crop = request.form["crop"]
-        market = request.form["location"]
+        crop = request.form.get("crop")
+        location = request.form.get("location")
 
-        # Dummy AI Analysis
+        prices = {
+            "rice": "₹2450 / Quintal",
+            "wheat": "₹2325 / Quintal",
+            "cotton": "₹7200 / Quintal",
+            "maize": "₹2180 / Quintal",
+            "tomato": "₹1800 / Quintal",
+            "potato": "₹1650 / Quintal",
+            "onion": "₹2500 / Quintal"
+        }
 
-        price = "₹ 2,450 / Quintal"
-        demand = "High Demand"
+        price = prices.get(crop.lower(), "₹2000 / Quintal")
 
         return render_template(
-
             "market.html",
-
             result=True,
             crop=crop,
-            market=market,
+            market=location,
             price=price,
-            demand=demand
-
+            demand="📈 High Demand",
+            recommendation="Good time to sell in local markets."
         )
 
     return render_template("market.html")
 
-# =========================================
+
+# ===========================================
 # CHATBOT PAGE
-# =========================================
+# ===========================================
 
 @app.route("/chatbot")
 def chatbot():
-
     return render_template("chatbot.html")
 
-# =========================================
-# AI CHATBOT
-# =========================================
+
+# ===========================================
+# SMART AGRICULTURE CHATBOT
+# ===========================================
 
 @app.route("/ask", methods=["POST"])
 def ask():
 
-    question = request.form["question"].lower()
+    question = request.form["question"].lower().strip()
 
-    # ===================================
-    # SMART AI RESPONSES
-    # ===================================
+    responses = {
 
-    if "rainy" in question or "monsoon" in question:
+        "summer": """☀ Best Summer Crops
 
-        answer = """
-🌧 Best Crops For Rainy Season:
+• Watermelon
+• Muskmelon
+• Sunflower
+• Cucumber
+• Corn
 
-1. Rice
-2. Maize
-3. Cotton
-4. Sugarcane
-5. Soybean
+Use drip irrigation for better yield.""",
 
-These crops grow well in high rainfall.
-"""
+        "winter": """❄ Best Winter Crops
 
-    elif "summer" in question:
+• Wheat
+• Mustard
+• Carrot
+• Peas
+• Barley""",
 
-        answer = """
-☀ Best Crops For Summer Season:
+        "rainy": """🌧 Best Rainy Season Crops
 
-1. Watermelon
-2. Cucumber
-3. Muskmelon
-4. Sunflower
-5. Corn
+• Rice
+• Cotton
+• Soybean
+• Sugarcane
+• Maize""",
 
-Summer crops need proper irrigation.
-"""
+        "fertilizer": """🌱 Fertilizer Tips
 
-    elif "winter" in question:
+Nitrogen → Leaf Growth
 
-        answer = """
-❄ Best Crops For Winter Season:
+Phosphorus → Root Development
 
-1. Wheat
-2. Mustard
-3. Peas
-4. Barley
-5. Carrot
-"""
+Potassium → Flower & Fruit Development""",
 
-    elif "fertilizer" in question:
+        "soil": """🌍 Soil Health Tips
 
-        answer = """
-🌱 Fertilizer Tips:
+✔ Add compost
 
-• Nitrogen → leaf growth
-• Phosphorus → root growth
-• Potassium → strong crops
+✔ Check soil pH
 
-Use organic compost whenever possible.
-"""
+✔ Rotate crops
 
-    elif "disease" in question:
+✔ Avoid overuse of chemicals""",
 
-        answer = """
-🦠 Disease Prevention Tips:
+        "irrigation": """💧 Irrigation Tips
 
-• Avoid overwatering
-• Remove infected leaves
-• Spray neem oil
-• Maintain healthy soil
-"""
+✔ Early Morning Watering
 
-    elif "water" in question or "irrigation" in question:
+✔ Drip Irrigation
 
-        answer = """
-💧 Irrigation Tips:
+✔ Rainwater Harvesting""",
 
-• Water plants early morning
-• Use drip irrigation
-• Avoid excess watering
-"""
+        "disease": """🦠 Disease Prevention
 
-    elif "market" in question or "price" in question:
+✔ Neem Oil Spray
 
-        answer = """
-📈 Market Suggestions:
+✔ Crop Rotation
 
-• Check local mandi prices
-• Store crops safely
-• Sell during high demand
-"""
+✔ Remove Infected Leaves
 
-    else:
+✔ Maintain Clean Farm""",
+
+        "market": """📈 Market Tips
+
+✔ Check mandi prices
+
+✔ Store produce properly
+
+✔ Sell during peak demand"""
+    }
+
+    answer = None
+
+    for key in responses:
+        if key in question:
+            answer = responses[key]
+            break
+
+    if answer is None:
 
         answer = f"""
-🤖 LeafLens AI Assistant
+🤖 LeafLens Smart Farming Assistant
 
 Question:
 {question}
 
-🌱 Smart Farming Tips:
+I couldn't find an exact answer.
 
-• Maintain healthy soil
-• Use proper irrigation
-• Monitor weather regularly
-• Protect plants from diseases
-• Follow market trends
+General Advice:
+
+🌱 Maintain healthy soil
+
+🌦 Monitor weather regularly
+
+💧 Irrigate properly
+
+🦠 Protect crops from pests
+
+📈 Monitor market prices before selling
 """
 
     return render_template(
-
         "chatbot.html",
-
         question=question,
         answer=answer
-
     )
+# ===========================================
+# ERROR HANDLERS
+# ===========================================
 
-# =========================================
-# RUN APP
-# =========================================
+@app.errorhandler(404)
+def page_not_found(error):
+    return render_template(
+        "404.html",
+        message="The page you are looking for does not exist."
+    ), 404
+
+
+@app.errorhandler(500)
+def internal_server_error(error):
+    return render_template(
+        "500.html",
+        message="Something went wrong on the server."
+    ), 500
+
+
+# ===========================================
+# HEALTH CHECK
+# ===========================================
+
+@app.route("/health")
+def health():
+    return {
+        "status": "running",
+        "application": "LeafLens AI",
+        "version": "2.0"
+    }
+
+
+# ===========================================
+# START APPLICATION
+# ===========================================
 
 if __name__ == "__main__":
 
+    PORT = int(os.environ.get("PORT", 5000))
+
+    print("=" * 60)
+    print("🌿 LeafLens AI Smart Agriculture System")
+    print("=" * 60)
+
+    if yield_model is not None:
+        print("✅ Yield Prediction Model Loaded")
+    else:
+        print("⚠ Yield Prediction Model Not Found")
+
+    if disease_model is not None:
+        print("✅ Disease Detection Model Loaded")
+    else:
+        print("⚠ Disease Detection Model Not Found")
+
+    print(f"🚀 Server Starting on Port {PORT}")
+    print("=" * 60)
+
     app.run(
         host="0.0.0.0",
-        port=5000
+        port=PORT,
+        debug=False
     )
